@@ -63,6 +63,11 @@ class ilEmbedMiroPluginGUI extends ilPageComponentPluginGUI {
             $form = $this->initForm();
             $form = $form->withRequest($this->request);
             $data = $form->getData();
+            if ($data === null) {
+                // validation failed: show the form again with its error messages
+                $this->tpl->setContent($this->ui_renderer->render($form));
+                return;
+            }
             $data_flat = $data["section_embed_code"]["miro_embed_code"];
             $data_flat['miro_orientation'] = $data["section_embed_code"]["miro_orientation"];
             if ($this->ctrl->getCmd() == 'create') {
@@ -94,17 +99,16 @@ class ilEmbedMiroPluginGUI extends ilPageComponentPluginGUI {
                 preg_match('/live-embed\/([^\/]{1,20})\//', $v, $miro['hash']);
                 
                 array_walk($miro, function (array &$value, string $key) {
-                    $value = $value[1];
+                    $value = $value[1] ?? '';
                 });
                 $miro['hash'] = $this->refinery->string()->stripTags()->transform($miro['hash']);
                 
                 return $miro;
             });
-            $miro_embed_code = new TextareaWithTags(
-                    new ILIAS\Data\Factory(),
-                    $this->refinery,
-                    $this->plugin->txt('insert_miro_embed_code_label'), 
-                    $this->plugin->txt('insert_miro_embed_code_byline'));
+            $miro_embed_code = $this->ui_factory->input()->field()->textarea(
+                    $this->plugin->txt('insert_miro_embed_code_label'),
+                    $this->plugin->txt('insert_miro_embed_code_byline'))
+                ->withoutStripTags();
             $miro_embed_code = $miro_embed_code->withRequired(true)
                 ->withAdditionalTransformation($parse_attributes_trafo);
             
